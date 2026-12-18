@@ -1,9 +1,6 @@
 package com.bluedragonmc.puffin.services
 
-import com.bluedragonmc.api.grpc.GsClientServiceGrpcKt
-import com.bluedragonmc.api.grpc.PlayerHolderGrpcKt
-import com.bluedragonmc.api.grpc.ServerTracking
-import com.bluedragonmc.api.grpc.instanceCreatedRequest
+import com.bluedragonmc.api.grpc.*
 import com.bluedragonmc.puffin.app.ApplicationScope
 import com.bluedragonmc.puffin.app.PuffinConfig
 import com.bluedragonmc.puffin.util.GrpcChannels
@@ -18,16 +15,12 @@ import io.grpc.StatusException
 import io.kubernetes.client.openapi.ApiException
 import io.kubernetes.client.openapi.models.V1Pod
 import io.kubernetes.client.util.Watch
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 
 /** The first backoff applied after a failed pod watch. */
 private const val WATCH_INITIAL_BACKOFF_MS = 500L
@@ -47,6 +40,7 @@ interface IGameServerManager {
 
     fun registerGameServerListener(listener: suspend (GameServerEvent) -> Unit)
 
+    suspend fun handleGameServerInitialized(serverName: String)
     suspend fun handleInstanceCreated(request: ServerTracking.InstanceCreatedRequest)
     suspend fun handleInstanceRemoved(request: ServerTracking.InstanceRemovedRequest)
 }
@@ -396,13 +390,22 @@ class GameServerManager @Inject constructor(
             }
 
             logger.info("Failed to sync players and instances with server $serverName, retrying...")
-            delay(5000)
+            delay(5.seconds)
             syncNewServer(serverName)
         }
     }
 
     override suspend fun getGameServer(serverName: String): GameServer? = stateMutex.withLock {
         pods.find { it.metadata?.name == serverName }?.let(::toGameServer)
+    }
+
+    override suspend fun handleGameServerInitialized(serverName: String) {
+        // Remove any games that already exist for this server name. This could happen when a server restarts
+        // without switching its hostname, which should only happen in Tilt when it does a live reload.
+        val removedGameIds = queueService.removeGamesForServer(serverName)
+        for (gameId in removedGameIds) {
+            notifyListeners(GameServerEvent.InstanceRemoved(gameId))
+        }
     }
 
     override suspend fun handleInstanceCreated(request: ServerTracking.InstanceCreatedRequest) {

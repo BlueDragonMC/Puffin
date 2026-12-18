@@ -31,6 +31,7 @@ class InstanceGrpcService @Inject constructor(
         LogContext.with(LogContext.server(request.serverName)) {
             logger.info("New game server started and pinged: ${request.serverName}")
         }
+        gameServerManager.handleGameServerInitialized(request.serverName)
         return Empty.getDefaultInstance()
     }
 

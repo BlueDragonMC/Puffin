@@ -90,6 +90,7 @@ interface IQueueService {
     )
     suspend fun setServerDraining(name: String, draining: Boolean)
     suspend fun removeGame(serverName: String, gameId: String)
+    suspend fun removeGamesForServer(serverName: String): List<String>
     suspend fun getGamesMatching(gameType: CommonTypes.GameType): List<Game>
     suspend fun addGame(serverName: String, gameId: String, gameType: CommonTypes.GameType, gameState: CommonTypes.GameState)
     suspend fun getGames(): List<Game>
@@ -613,6 +614,22 @@ class QueueService @Inject constructor(
             }
         }
         applicationScope.launch { processQueue() }
+    }
+
+    override suspend fun removeGamesForServer(serverName: String): List<String> {
+        var removedGames = emptyList<Game>()
+        data.withServers { servers ->
+            val index = servers.indexOfFirst { it.name == serverName }
+            if (index != -1) {
+                val server = servers[index]
+                removedGames = server.games
+                servers[index] = server.copy(games = emptyList())
+            }
+        }
+        if (removedGames.isNotEmpty()) {
+            applicationScope.launch { processQueue() }
+        }
+        return removedGames.map { it.id }
     }
 
     override suspend fun getGamesMatching(gameType: CommonTypes.GameType) =

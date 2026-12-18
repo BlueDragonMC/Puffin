@@ -153,6 +153,8 @@ class PlayerTransferServiceTest {
 
         override suspend fun removeGame(serverName: String, gameId: String) = unsupported()
 
+        override suspend fun removeGamesForServer(serverName: String): List<String> = unsupported()
+
         override suspend fun getGamesMatching(gameType: CommonTypes.GameType): List<Game> = unsupported()
 
         override suspend fun addGame(
