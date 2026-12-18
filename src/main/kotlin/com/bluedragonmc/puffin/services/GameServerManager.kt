@@ -314,6 +314,7 @@ class GameServerManager @Inject constructor(
         PodGameServer(pod, config.gameServerPort, kubernetesClients.podJson(pod))
 
     private suspend fun syncExistingServer(serverName: String) {
+        val knownGameIds = getGameIds(serverName)
         val channel = k8sServiceDiscovery.getChannelToServer(serverName) ?: return
         val playersResponse = PlayerHolderGrpcKt.PlayerHolderCoroutineStub(channel)
             .withDeadlineAfter(2, TimeUnit.SECONDS)
@@ -338,11 +339,13 @@ class GameServerManager @Inject constructor(
             }
             playerTracker.updateGamePlayers(id, instance)
         }
+        reconcileMissingInstances(serverName, knownGameIds, instancesResponse.instancesList.map { it.instanceUuid }.toSet())
     }
 
     private suspend fun syncNewServer(serverName: String) {
         // Wait for the server's gRPC port to become available
         try {
+            val knownGameIds = getGameIds(serverName)
             val channel = k8sServiceDiscovery.getChannelToServer(serverName) ?: return
             val playersResponse = PlayerHolderGrpcKt.PlayerHolderCoroutineStub(channel)
                 .withDeadlineAfter(2, TimeUnit.SECONDS)
@@ -367,6 +370,7 @@ class GameServerManager @Inject constructor(
                 }
                 playerTracker.updateGamePlayers(id, instance)
             }
+            reconcileMissingInstances(serverName, knownGameIds, instancesResponse.instancesList.map { it.instanceUuid }.toSet())
             logger.info("Found ${instancesResponse.instancesCount} instances on server $serverName.")
         } catch (e: StatusException) {
             try {
@@ -392,6 +396,30 @@ class GameServerManager @Inject constructor(
             logger.info("Failed to sync players and instances with server $serverName, retrying...")
             delay(5.seconds)
             syncNewServer(serverName)
+        }
+    }
+
+    private suspend fun getGameIds(serverName: String): Set<String> =
+        queueService.getServer(serverName)?.games?.mapTo(mutableSetOf()) { it.id }.orEmpty()
+
+    /**
+     * Removes games that a server no longer includes in its games list after a sync.
+     * @param serverName The server hostname
+     * @param knownGameIds Puffin's snapshot of the server's game ID list
+     * @param currentGameIds The actual list of game IDs from the server, received during a sync
+     */
+    private suspend fun reconcileMissingInstances(
+        serverName: String,
+        knownGameIds: Set<String>,
+        currentGameIds: Set<String>,
+    ) {
+        // Remove all games that are in known but are NOT in current
+        val missingGameIds = knownGameIds - currentGameIds
+        for (gameId in missingGameIds) {
+            handleInstanceRemoved(instanceRemovedRequest {
+                this.serverName = serverName
+                this.instanceUuid = gameId
+            })
         }
     }
 
