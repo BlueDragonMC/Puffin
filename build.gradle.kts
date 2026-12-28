@@ -14,6 +14,8 @@ repositories {
 }
 
 dependencies {
+    implementation(libs.prometheus.metrics.core)
+    implementation(libs.prometheus.metrics.exporter.httpserver)
     testImplementation(kotlin("test"))
 
     implementation(libs.logback)

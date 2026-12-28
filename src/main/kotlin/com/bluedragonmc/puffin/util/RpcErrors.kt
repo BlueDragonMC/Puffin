@@ -3,12 +3,19 @@ package com.bluedragonmc.puffin.util
 import io.grpc.Status
 import io.grpc.StatusException
 import io.grpc.StatusRuntimeException
+import io.prometheus.metrics.core.metrics.Counter
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import org.slf4j.Logger
 
 /** Classification and logging for gRPC messaging failures */
 object RpcErrors {
+
+    private val rpcErrors = Counter.builder()
+        .name("puffin_rpc_errors_total")
+        .help("Total number of failed gRPC calls")
+        .labelNames("code")
+        .register()
 
     /**
      * Status codes that indicate an issue with the underlying connection, not the application.
@@ -41,6 +48,7 @@ object RpcErrors {
      */
     fun log(message: String, throwable: Throwable, logger: Logger) {
         val status = statusOf(throwable)
+        rpcErrors.labelValues(status?.code?.name ?: "UNKNOWN").inc()
         when {
             status == null -> logger.error(message, throwable)
             status.code in TRANSPORT_CODES -> {

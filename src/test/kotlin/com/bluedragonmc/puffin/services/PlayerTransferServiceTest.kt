@@ -166,6 +166,8 @@ class PlayerTransferServiceTest {
 
         override suspend fun getGames(): List<Game> = unsupported()
 
+        override suspend fun getQueuedParties(): List<QueuedParty> = unsupported()
+
         override fun setDestination(player: UUID, gameId: String) {
             destinations[player] = gameId
         }

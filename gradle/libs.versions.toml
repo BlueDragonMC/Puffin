@@ -2,6 +2,7 @@
 # @keep Used by the build script for the Java toolchain
 jvm = "25"
 kotlin = "2.5.0"
+prometheus = "1.10.0"
 logback = "0.5"
 logback-classic = "1.6.8"
 kubernetes = "28.0.0"
@@ -41,6 +42,8 @@ java-websocket = { group = "org.java-websocket", name = "Java-WebSocket", versio
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 configurate-yaml = { group = "org.spongepowered", name = "configurate-yaml", version.ref = "configurate" }
 coroutines-slf4j = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-slf4j", version.ref = "coroutines" }
+prometheus-metrics-core = { group = "io.prometheus", name = "prometheus-metrics-core", version.ref = "prometheus" }
+prometheus-metrics-exporter-httpserver = { group = "io.prometheus", name = "prometheus-metrics-exporter-httpserver", version.ref = "prometheus" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

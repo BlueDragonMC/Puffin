@@ -40,7 +40,9 @@ class Puffin {
         val mapService = injector.getInstance(MapService::class.java)
         val grpcServer = injector.getInstance(GrpcServer::class.java)
         val healthService = injector.getInstance(HealthService::class.java)
+        val metricsService = injector.getInstance(MetricsService::class.java)
         healthService.start()
+        metricsService.start()
 
         // Register callbacks/listeners
         playerTracker.start()
@@ -76,6 +78,7 @@ class Puffin {
             playerTracker.close()
             databaseConnection.close()
             grpcChannels.closeAll()
+            metricsService.close()
             healthService.close()
         }, "Puffin shutdown"))
 

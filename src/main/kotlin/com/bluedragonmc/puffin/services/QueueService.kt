@@ -94,6 +94,7 @@ interface IQueueService {
     suspend fun getGamesMatching(gameType: CommonTypes.GameType): List<Game>
     suspend fun addGame(serverName: String, gameId: String, gameType: CommonTypes.GameType, gameState: CommonTypes.GameState)
     suspend fun getGames(): List<Game>
+    suspend fun getQueuedParties(): List<QueuedParty>
     fun setDestination(player: UUID, gameId: String)
 
     suspend fun sendPlayerToInstance(player: UUID, gameId: String)
@@ -666,6 +667,8 @@ class QueueService @Inject constructor(
     }
 
     override suspend fun getGames() = data.withServers { servers -> servers.flatMap { it.games } }
+
+    override suspend fun getQueuedParties() = data.withParties { parties -> ArrayList(parties) }
 
     private val destinationCache = Caffeine.newBuilder()
         .expireAfterWrite(Duration.ofSeconds(config.destinationTtlSeconds.coerceAtLeast(1)))

@@ -55,6 +55,8 @@ class PuffinConfig {
 
     val healthPort = System.getenv("PUFFIN_HEALTH_PORT")?.toIntOrNull() ?: 8083
 
+    val metricsPort = System.getenv("PUFFIN_METRICS_PORT")?.toIntOrNull() ?: 9405
+
     /** How long a drain request waits before the process begins shutting down. */
     val drainDelayMillis = System.getenv("PUFFIN_DRAIN_DELAY_MS")?.toLongOrNull() ?: 5_000L
 
