@@ -53,13 +53,27 @@ class MapService @Inject constructor(
         constructor() : this("", null)
     }
 
-    private val anvilFileMaps by lazy {
-        File(config.worldsFolder).listFiles()
-            .flatMap { file: File -> file.listFiles().toList() }
+    @Volatile
+    private var anvilFileMaps: List<MapWithConfig> = emptyList()
+    private val warnedMissingConfigDirs = mutableSetOf<String>()
+
+    private fun scanAnvilMaps(): List<MapWithConfig> {
+        val worldsFolder = File(config.worldsFolder)
+        val topLevelDirs = worldsFolder.listFiles() ?: run {
+            logger.warn("Worlds folder ${worldsFolder.absolutePath} does not exist or is not readable")
+            return emptyList()
+        }
+        val missingConfigDirs = mutableSetOf<String>()
+        val maps = topLevelDirs
+            .flatMap { file: File -> file.listFiles()?.toList() ?: emptyList() }
             .mapNotNull { file: File ->
                 val configFile = file.resolve("config.yml")
                 if (!configFile.exists()) {
-                    logger.warn("Map directory ${file.absolutePath} does not have a config file. It will not be available.")
+                    val path = file.absolutePath
+                    missingConfigDirs += path
+                    if (warnedMissingConfigDirs.add(path)) {
+                        logger.warn("Map directory $path does not have a config file. It will not be available.")
+                    }
                     return@mapNotNull null
                 }
                 val mapSource = CommonTypes.MapSource.newBuilder()
@@ -73,6 +87,23 @@ class MapService @Inject constructor(
                     config = YamlConfigurationLoader.builder().buildAndLoadString(mapSource.mapConfig)
                 )
             }
+        warnedMissingConfigDirs.retainAll(missingConfigDirs)
+        return maps
+    }
+
+    private fun refreshAnvilMaps() {
+        val previousIds = anvilFileMaps.mapTo(mutableSetOf()) { it.mapSource.mapId }
+        val updated = scanAnvilMaps()
+        anvilFileMaps = updated
+        val currentIds = updated.mapTo(mutableSetOf()) { it.mapSource.mapId }
+        val added = currentIds - previousIds
+        val removed = previousIds - currentIds
+        if (added.isNotEmpty()) {
+            logger.info("Discovered new Anvil maps: ${added.joinToString()}")
+        }
+        if (removed.isNotEmpty()) {
+            logger.info("Removed Anvil maps: ${removed.joinToString()}")
+        }
     }
 
     private fun filterAnvilMaps(
@@ -104,6 +135,15 @@ class MapService @Inject constructor(
     private lateinit var httpServer: HttpServer
 
     override fun start() {
+        anvilFileMaps = scanAnvilMaps()
+        logger.info("Loaded {} Anvil maps from {}", anvilFileMaps.size, config.worldsFolder)
+        applicationScope.repeatingTask(
+            name = "MapService periodic scan",
+            initialDelayMillis = config.mapScanIntervalMillis,
+            periodMillis = config.mapScanIntervalMillis,
+        ) {
+            refreshAnvilMaps()
+        }
         httpServer = HttpServer.create(InetSocketAddress("0.0.0.0", config.mapServicePort), 0)
         httpServer.createContext("/map/") { exchange ->
             applicationScope.launch {

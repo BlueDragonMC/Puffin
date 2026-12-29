@@ -65,4 +65,7 @@ class PuffinConfig {
         System.getenv("PUFFIN_SERVICE_PORT_MAP_SERVICE")?.toIntOrNull()
             ?: System.getenv("PUFFIN_MAPS_PORT")?.toIntOrNull()
             ?: 8082
+
+    /** How often the on-disk map index is rescanned for added or removed maps. */
+    val mapScanIntervalMillis = System.getenv("PUFFIN_MAP_SCAN_INTERVAL_MS")?.toLongOrNull() ?: 60_000L
 }
