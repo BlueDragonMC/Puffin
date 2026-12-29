@@ -11,6 +11,7 @@ import com.google.inject.Singleton
 import com.mongodb.ConnectionString
 import com.mongodb.MongoClientSettings
 import com.mongodb.client.model.Filters
+import com.mongodb.client.model.ReplaceOptions
 import com.mongodb.client.model.UpdateOptions
 import com.mongodb.client.model.Updates
 import com.mongodb.client.result.UpdateResult
@@ -101,10 +102,10 @@ class DatabaseConnection @Inject constructor(private val config: PuffinConfig) :
         )
 
     suspend fun putMapConfig(id: String, data: String): UpdateResult =
-        mapConfigCollection.updateOne(
+        mapConfigCollection.replaceOne(
             filter = Filters.eq("_id", id),
-            update = Document("\$set", Document.parse(data)),
-            options = UpdateOptions().upsert(true)
+            replacement = Document.parse(data).append("_id", id),
+            options = ReplaceOptions().upsert(true)
         )
 
     suspend fun getAvailableMaps(gameName: String?, mode: String?, mapId: String?, whitelistedPlayers: Iterable<UUID>?): List<CommonTypes.MapSource> {
