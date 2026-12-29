@@ -6,7 +6,7 @@ the instances running on them, and route players to games.
 
 ## Usage
 
-Puffin expects a Kubernetes cluster, MongoDB, the LuckPerms REST API, and a populated worlds folder.
+Puffin expects a Kubernetes cluster, MongoDB, and the LuckPerms REST API. Maps are stored in MongoDB.
 Game servers are discovered from pods with the `app=server` label, normally owned by the `server` Deployment.
 See the [deployment guides](https://developer.bluedragonmc.com/deployment/kubernetes/) for details.
 
@@ -29,7 +29,6 @@ Environment variables:
 | `PUFFIN_GAMESERVER_LABEL_SELECTOR`  | The label selector used to discover game server pods.                                                       | app=server                 |
 | `PUFFIN_GAMESERVER_PORT`            | The Minecraft port exposed by each game server pod.                                                         | 25565                      |
 | `PUFFIN_GAMESERVER_CONTAINER_NAME`  | The name of the game server container in the Deployment and pods.                                           | server                     |
-| `PUFFIN_WORLD_FOLDER`               | The worlds folder, as described in the [docs](https://developer.bluedragonmc.com/reference/worlds-folder/). | /puffin/worlds/            |
 | `PUFFIN_MONGO_CONNECTION_STRING`    | A MongoDB connection string.                                                                                | mongodb://mongo:27017      |
 | `PUFFIN_LUCKPERMS_URL`              | The base URL used to interact with the LuckPerms REST API.                                                  | http://luckperms:8080      |
 | `PUFFIN_DRAIN_OUTDATED_SERVERS`     | When true, game servers running an out-of-date version are drained (no new games are created on them).      | true                       |

@@ -151,7 +151,6 @@ class DatabaseConnection @Inject constructor(private val config: PuffinConfig) :
         return CommonTypes.MapSource.newBuilder()
             .setMapId(mapId)
             .setMapConfig(doc.toJson())
-            .setMapFormat(CommonTypes.MapFormat.POLAR)
             .setMapUrl("http://${config.mapServiceHost}:${config.mapServicePort}/map/$mapId/data")
             .build()
     }

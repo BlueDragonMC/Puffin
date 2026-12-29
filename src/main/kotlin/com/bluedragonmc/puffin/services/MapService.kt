@@ -10,10 +10,6 @@ import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.spongepowered.configurate.ConfigurationNode
-import org.spongepowered.configurate.objectmapping.ConfigSerializable
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader
-import java.io.File
 import java.net.InetSocketAddress
 import java.util.*
 
@@ -32,118 +28,17 @@ class MapService @Inject constructor(
     private val applicationScope: ApplicationScope,
     private val config: PuffinConfig,
 ) : Service(), IMapService {
-    private data class MapWithConfig(
-        val mapSource: CommonTypes.MapSource,
-        val config: ConfigurationNode
-    ) {
-
-        val games: List<GameEntry> by lazy { config.node("world", "games").getList(GameEntry::class.java)!! }
-        val whitelist: List<UUID>? by lazy {
-            if (!config.node("world").hasChild("whitelist")) return@lazy null
-            config.node("world", "whitelist").getList(UUID::class.java)
-        }
-    }
-
-    @ConfigSerializable
-    private data class GameEntry(
-        val name: String,
-        val mode: String?,
-    ) {
-        // for configurate
-        constructor() : this("", null)
-    }
-
-    @Volatile
-    private var anvilFileMaps: List<MapWithConfig> = emptyList()
-    private val warnedMissingConfigDirs = mutableSetOf<String>()
-
-    private fun scanAnvilMaps(): List<MapWithConfig> {
-        val worldsFolder = File(config.worldsFolder)
-        val topLevelDirs = worldsFolder.listFiles() ?: run {
-            logger.warn("Worlds folder ${worldsFolder.absolutePath} does not exist or is not readable")
-            return emptyList()
-        }
-        val missingConfigDirs = mutableSetOf<String>()
-        val maps = topLevelDirs
-            .flatMap { file: File -> file.listFiles()?.toList() ?: emptyList() }
-            .mapNotNull { file: File ->
-                val configFile = file.resolve("config.yml")
-                if (!configFile.exists()) {
-                    val path = file.absolutePath
-                    missingConfigDirs += path
-                    if (warnedMissingConfigDirs.add(path)) {
-                        logger.warn("Map directory $path does not have a config file. It will not be available.")
-                    }
-                    return@mapNotNull null
-                }
-                val mapSource = CommonTypes.MapSource.newBuilder()
-                    .setMapId(file.name)
-                    .setMapConfig(configFile.readText())
-                    .setMapFormat(CommonTypes.MapFormat.ANVIL)
-                    .setMapUrl(file.toURI().toString())
-                    .build()
-                MapWithConfig(
-                    mapSource = mapSource,
-                    config = YamlConfigurationLoader.builder().buildAndLoadString(mapSource.mapConfig)
-                )
-            }
-        warnedMissingConfigDirs.retainAll(missingConfigDirs)
-        return maps
-    }
-
-    private fun refreshAnvilMaps() {
-        val previousIds = anvilFileMaps.mapTo(mutableSetOf()) { it.mapSource.mapId }
-        val updated = scanAnvilMaps()
-        anvilFileMaps = updated
-        val currentIds = updated.mapTo(mutableSetOf()) { it.mapSource.mapId }
-        val added = currentIds - previousIds
-        val removed = previousIds - currentIds
-        if (added.isNotEmpty()) {
-            logger.info("Discovered new Anvil maps: ${added.joinToString()}")
-        }
-        if (removed.isNotEmpty()) {
-            logger.info("Removed Anvil maps: ${removed.joinToString()}")
-        }
-    }
-
-    private fun filterAnvilMaps(
-        gameName: String?,
-        mode: String?,
-        mapId: String?,
-        whitelistedPlayers: Collection<UUID>?
-    ): List<MapWithConfig> {
-        return anvilFileMaps.filter { map ->
-            (mapId == null || map.mapSource.mapId == mapId)
-                    && map.games.any {
-                (gameName == null || it.name == gameName) &&
-                        (mode == null || it.mode.isNullOrBlank() || it.mode == mode)
-            } && (map.whitelist == null || (whitelistedPlayers != null && map.whitelist!!.containsAll(whitelistedPlayers)))
-        }
-    }
 
     override suspend fun getAvailableMaps(
         gameName: String?,
         mode: String?,
         mapId: String?,
         whitelistedPlayers: Collection<UUID>?
-    ): List<CommonTypes.MapSource> {
-        val filteredDbMaps = db.getAvailableMaps(gameName, mode, mapId, whitelistedPlayers)
-        val filteredAnvilFileMaps = filterAnvilMaps(gameName, mode, mapId, whitelistedPlayers).map { it.mapSource }
-        return filteredAnvilFileMaps + filteredDbMaps
-    }
+    ): List<CommonTypes.MapSource> = db.getAvailableMaps(gameName, mode, mapId, whitelistedPlayers)
 
     private lateinit var httpServer: HttpServer
 
     override fun start() {
-        anvilFileMaps = scanAnvilMaps()
-        logger.info("Loaded {} Anvil maps from {}", anvilFileMaps.size, config.worldsFolder)
-        applicationScope.repeatingTask(
-            name = "MapService periodic scan",
-            initialDelayMillis = config.mapScanIntervalMillis,
-            periodMillis = config.mapScanIntervalMillis,
-        ) {
-            refreshAnvilMaps()
-        }
         httpServer = HttpServer.create(InetSocketAddress("0.0.0.0", config.mapServicePort), 0)
         httpServer.createContext("/map/") { exchange ->
             applicationScope.launch {

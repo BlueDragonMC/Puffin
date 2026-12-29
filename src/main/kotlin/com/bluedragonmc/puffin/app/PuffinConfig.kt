@@ -23,8 +23,6 @@ class PuffinConfig {
     /** The name of the game server container in the Deployment and pods. */
     val gameServerContainerName = System.getenv("PUFFIN_GAMESERVER_CONTAINER_NAME") ?: "server"
 
-    val worldsFolder = System.getenv("PUFFIN_WORLD_FOLDER") ?: "/puffin/worlds/"
-
     val mongoConnectionString = System.getenv("PUFFIN_MONGO_CONNECTION_STRING") ?: "mongodb://mongo:27017"
 
     val luckpermsApiUrl = System.getenv("PUFFIN_LUCKPERMS_URL") ?: "http://luckperms:8080"
@@ -66,6 +64,4 @@ class PuffinConfig {
             ?: System.getenv("PUFFIN_MAPS_PORT")?.toIntOrNull()
             ?: 8082
 
-    /** How often the on-disk map index is rescanned for added or removed maps. */
-    val mapScanIntervalMillis = System.getenv("PUFFIN_MAP_SCAN_INTERVAL_MS")?.toLongOrNull() ?: 60_000L
 }
