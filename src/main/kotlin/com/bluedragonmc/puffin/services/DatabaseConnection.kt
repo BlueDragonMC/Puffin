@@ -177,6 +177,9 @@ class DatabaseConnection @Inject constructor(private val config: PuffinConfig) :
 
         mongoClient = MongoClient.create(MongoClientSettings.builder()
             .applyConnectionString(ConnectionString(config.mongoConnectionString))
+            .applyToConnectionPoolSettings { block ->
+                block.minSize(1)
+            }
             .applyToSocketSettings { block ->
                 block.connectTimeout(5, TimeUnit.SECONDS)
             }.applyToClusterSettings { block ->
