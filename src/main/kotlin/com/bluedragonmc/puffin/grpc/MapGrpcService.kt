@@ -41,4 +41,9 @@ class MapGrpcService @Inject constructor(
         db.copyMapData(request.sourceMapId, request.targetMapId)
         return@handleRPC Empty.getDefaultInstance()
     }
+
+    override suspend fun deleteMap(request: Map.DeleteMapRequest): Empty = handleRPC {
+        db.deleteMap(request.mapId)
+        return@handleRPC Empty.getDefaultInstance()
+    }
 }

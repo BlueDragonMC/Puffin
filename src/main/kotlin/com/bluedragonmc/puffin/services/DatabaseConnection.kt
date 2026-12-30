@@ -108,6 +108,12 @@ class DatabaseConnection @Inject constructor(private val config: PuffinConfig) :
         return putMapData(targetId, data)
     }
 
+    suspend fun deleteMap(id: String) {
+        require(id.isNotBlank()) { "Map ID must not be blank" }
+        mapConfigCollection.deleteOne(Filters.eq("_id", id))
+        mapDataCollection.deleteOne(Filters.eq("_id", id))
+    }
+
     suspend fun putMapConfig(id: String, data: String): UpdateResult =
         mapConfigCollection.replaceOne(
             filter = Filters.eq("_id", id),
