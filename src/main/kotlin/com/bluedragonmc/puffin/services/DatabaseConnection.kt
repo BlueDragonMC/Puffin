@@ -101,6 +101,13 @@ class DatabaseConnection @Inject constructor(private val config: PuffinConfig) :
             options = UpdateOptions().upsert(true)
         )
 
+    suspend fun copyMapData(sourceId: String, targetId: String): UpdateResult {
+        require(sourceId != targetId) { "Source and target map IDs must be different" }
+        val data = getMapData(sourceId)?.takeIf { it.isNotEmpty() }
+            ?: throw IllegalArgumentException("Source map data for '$sourceId' does not exist")
+        return putMapData(targetId, data)
+    }
+
     suspend fun putMapConfig(id: String, data: String): UpdateResult =
         mapConfigCollection.replaceOne(
             filter = Filters.eq("_id", id),
@@ -108,7 +115,14 @@ class DatabaseConnection @Inject constructor(private val config: PuffinConfig) :
             options = ReplaceOptions().upsert(true)
         )
 
-    suspend fun getAvailableMaps(gameName: String?, mode: String?, mapId: String?, whitelistedPlayers: Iterable<UUID>?): List<CommonTypes.MapSource> {
+    suspend fun getAvailableMaps(
+        gameName: String?,
+        mode: String?,
+        mapId: String?,
+        whitelistedPlayers: Iterable<UUID>?,
+        quickJoinOnly: Boolean = false,
+        officialOnly: Boolean = false,
+    ): List<CommonTypes.MapSource> {
         val filters = mutableListOf<Bson>()
         if (mapId != null) {
             filters += Filters.eq("_id", mapId)
@@ -135,6 +149,12 @@ class DatabaseConnection @Inject constructor(private val config: PuffinConfig) :
                 Filters.eq("world.whitelist", null),
                 Filters.and(clause)
             )
+        }
+        if (quickJoinOnly) {
+            filters += Filters.eq("world.quickJoin", true)
+        }
+        if (officialOnly) {
+            filters += Filters.eq("world.official", true)
         }
 
         val filter = when (filters.size) {

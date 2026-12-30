@@ -237,11 +237,14 @@ class QueueService @Inject constructor(
             if (anyPlayersAlreadyInTheQueue) {
                 return@launch
             }
+            val quickJoinOnly = !party.gameType.hasMapId()
             val maps = mapService.getAvailableMaps(
                 party.gameType.name,
                 if (party.gameType.hasMode()) party.gameType.mode else null,
                 if (party.gameType.hasMapId()) party.gameType.mapId else null,
-                party.players
+                party.players,
+                quickJoinOnly = quickJoinOnly,
+                officialOnly = quickJoinOnly,
             )
 
             if (maps.isEmpty()) {
@@ -395,11 +398,14 @@ class QueueService @Inject constructor(
                 }
 
                 // Find a map that satisfies the party's requests and has all of its players whitelisted
+                val quickJoinOnly = !party.gameType.hasMapId()
                 val mapSource = mapService.getAvailableMaps(
                     party.gameType.name,
                     if (party.gameType.hasMode()) party.gameType.mode else null,
                     if (party.gameType.hasMapId()) party.gameType.mapId else null,
-                    party.players
+                    party.players,
+                    quickJoinOnly = quickJoinOnly,
+                    officialOnly = quickJoinOnly,
                 ).randomOrNull()
 
                 if (mapSource == null) {
@@ -516,21 +522,25 @@ class QueueService @Inject constructor(
     private suspend fun gameMatches(
         game: Game, effectivePlayerCount: Int, state: EnumGameState, party: QueuedParty
     ): Boolean {
+        val quickJoinOnly = !party.gameType.hasMapId()
         return game.state == state
                 && game.gameType matches party.gameType
                 && (game.maxPlayers - effectivePlayerCount) >= party.players.size
-                && allPlayersWhitelistedForMap(party.players, game.gameType)
+                && allPlayersWhitelistedForMap(party.players, game.gameType, quickJoinOnly)
     }
 
     private suspend fun allPlayersWhitelistedForMap(
         players: Collection<UUID>,
-        gameType: CommonTypes.GameType
+        gameType: CommonTypes.GameType,
+        quickJoinOnly: Boolean,
     ): Boolean {
         val maps = mapService.getAvailableMaps(
             gameType.name,
             if (gameType.hasMode()) gameType.mode else null,
             if (gameType.hasMapId()) gameType.mapId else null,
-            players
+            players,
+            quickJoinOnly = quickJoinOnly,
+            officialOnly = quickJoinOnly,
         )
 
         return maps.isNotEmpty()

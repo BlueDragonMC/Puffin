@@ -25,13 +25,20 @@ class MapGrpcService @Inject constructor(
                 gameName = if (request.hasGameName()) request.gameName else null,
                 mode = if (request.hasGameMode()) request.gameMode else null,
                 mapId = null,
-                if (request.hasWhitelist()) request.whitelist.playersList.map { UUID.fromString(it) } else null,
+                whitelistedPlayers = if (request.hasWhitelist()) request.whitelist.playersList.map { UUID.fromString(it) } else null,
+                quickJoinOnly = request.hasQuickJoinOnly() && request.quickJoinOnly,
+                officialOnly = request.hasOfficialOnly() && request.officialOnly,
             )
         ).build()
     }
 
     override suspend fun updateMapConfig(request: Map.UpdateMapConfigRequest): Empty = handleRPC {
         db.putMapConfig(request.mapId, request.configJson)
+        return@handleRPC Empty.getDefaultInstance()
+    }
+
+    override suspend fun copyMapData(request: Map.CopyMapDataRequest): Empty = handleRPC {
+        db.copyMapData(request.sourceMapId, request.targetMapId)
         return@handleRPC Empty.getDefaultInstance()
     }
 }

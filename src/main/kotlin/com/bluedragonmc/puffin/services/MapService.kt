@@ -18,7 +18,9 @@ interface IMapService {
         gameName: String?,
         mode: String?,
         mapId: String?,
-        whitelistedPlayers: Collection<UUID>?
+        whitelistedPlayers: Collection<UUID>?,
+        quickJoinOnly: Boolean = false,
+        officialOnly: Boolean = false,
     ): List<CommonTypes.MapSource>
 }
 
@@ -33,8 +35,11 @@ class MapService @Inject constructor(
         gameName: String?,
         mode: String?,
         mapId: String?,
-        whitelistedPlayers: Collection<UUID>?
-    ): List<CommonTypes.MapSource> = db.getAvailableMaps(gameName, mode, mapId, whitelistedPlayers)
+        whitelistedPlayers: Collection<UUID>?,
+        quickJoinOnly: Boolean,
+        officialOnly: Boolean,
+    ): List<CommonTypes.MapSource> =
+        db.getAvailableMaps(gameName, mode, mapId, whitelistedPlayers, quickJoinOnly, officialOnly)
 
     private lateinit var httpServer: HttpServer
 

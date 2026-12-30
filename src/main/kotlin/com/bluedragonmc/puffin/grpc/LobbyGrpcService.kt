@@ -85,7 +85,16 @@ class LobbyGrpcService @Inject constructor(
         val response = stub.withDeadlineAfter(5, TimeUnit.SECONDS).createInstance(
             GsClient.CreateInstanceRequest.newBuilder()
                 .setGame(config.lobbyGameName)
-                .setMapSource(mapService.getAvailableMaps(config.lobbyGameName, null, null, null).random())
+                .setMapSource(
+                    mapService.getAvailableMaps(
+                        config.lobbyGameName,
+                        null,
+                        null,
+                        null,
+                        quickJoinOnly = true,
+                        officialOnly = true,
+                    ).random()
+                )
                 .build()
         )
 
