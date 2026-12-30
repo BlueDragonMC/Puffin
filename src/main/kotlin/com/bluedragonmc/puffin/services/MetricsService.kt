@@ -123,7 +123,7 @@ class MetricsService @Inject constructor(
             for (game in games) {
                 stateCounts.merge(game.state, 1, Int::plus)
             }
-            stateCounts.forEach { (state, count) ->
+            stateCounts.forEach { [state, count] ->
                 gamesByState.labelValues(state.name).set(count.toDouble())
             }
         } catch (e: Throwable) {

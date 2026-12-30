@@ -9,7 +9,7 @@ import java.util.*
 object LogContext {
 
     fun fields(vararg pairs: Pair<String, Any?>): Map<String, String> = buildMap {
-        for ((key, value) in pairs) {
+        for ([key, value] in pairs) {
             val text = value?.toString()?.trim().orEmpty()
             if (text.isNotEmpty()) put(key, text)
         }
@@ -69,10 +69,10 @@ object LogContext {
         if (fields.isEmpty()) return block()
         val previous = fields.keys.associateWith { MDC.get(it) }
         try {
-            fields.forEach { (key, value) -> MDC.put(key, value) }
+            fields.forEach { [key, value] -> MDC.put(key, value) }
             return block()
         } finally {
-            previous.forEach { (key, value) ->
+            previous.forEach { [key, value] ->
                 if (value == null) MDC.remove(key) else MDC.put(key, value)
             }
         }

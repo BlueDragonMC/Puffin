@@ -90,7 +90,7 @@ class ApiService @Inject constructor(
                         conn.send(JsonObject().apply {
                             addProperty("type", "players")
                             add("players", JsonArray().apply {
-                                playerTracker.getPlayers().forEach { (uuid, state) ->
+                                playerTracker.getPlayers().forEach { [uuid, state] ->
                                     add(createJsonObjectForPlayer(uuid, state))
                                 }
                             })
@@ -268,7 +268,7 @@ class ApiService @Inject constructor(
             if (marathon != null) {
                 add("marathon", JsonObject().apply {
                     add("points", JsonObject().apply {
-                        marathon.getPoints().forEach { (k, v) -> addProperty(k.toString(), v) }
+                        marathon.getPoints().forEach { [k, v] -> addProperty(k.toString(), v) }
                     })
                     addProperty("endsAt", marathon.endsAt)
                 })

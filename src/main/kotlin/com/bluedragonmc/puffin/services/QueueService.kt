@@ -199,7 +199,7 @@ class QueueService @Inject constructor(
         var old: Game? = null
         var new: Game? = null
         data.withServers { servers ->
-            outer@ for ((i, server) in servers.withIndex()) {
+            outer@ for ([i, server] in servers.withIndex()) {
                 for (game in server.games) {
                     if (game.id == gameId) {
                         servers[i] =
@@ -603,7 +603,7 @@ class QueueService @Inject constructor(
     override suspend fun setServerDraining(name: String, draining: Boolean) {
         val changed = data.withServers { servers ->
             var changed = false
-            for ((i, server) in servers.withIndex()) {
+            for ([i, server] in servers.withIndex()) {
                 if (server.name == name && server.draining != draining) {
                     servers[i] = server.copy(draining = draining)
                     changed = true
@@ -618,7 +618,7 @@ class QueueService @Inject constructor(
 
     override suspend fun removeGame(serverName: String, gameId: String) {
         data.withServers { servers ->
-            for ((i, server) in servers.withIndex()) {
+            for ([i, server] in servers.withIndex()) {
                 if (server.name == serverName) {
                     servers[i] = server.copy(games = server.games.filter { it.id != gameId })
                 }
@@ -653,7 +653,7 @@ class QueueService @Inject constructor(
         gameState: CommonTypes.GameState
     ) {
         data.withServers { servers ->
-            for ((i, server) in servers.withIndex()) {
+            for ([i, server] in servers.withIndex()) {
                 if (server.name == serverName) {
                     val newGame = Game(
                         gameId,

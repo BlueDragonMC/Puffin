@@ -174,9 +174,9 @@ class PartyManager @Inject constructor(
         }
         val fancyNumbers = "➀➁➂➃➄➅➆➇➈➉"
         var str = snapshot.entries
-            .sortedByDescending { (_, points) -> points }
+            .sortedByDescending { [_, points] -> points }
             .take(10)
-            .mapIndexed { index, (uuid, points) ->
+            .mapIndexed { index, [uuid, points] ->
                 val color = when (index) {
                     0 -> "#cfa959"
                     1 -> "#c0c0c0"

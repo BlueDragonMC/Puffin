@@ -69,17 +69,17 @@ class PlayerTracker @Inject constructor(
     override fun getPlayers() = withPlayers { players.toMap() }
 
     override fun getPlayersInInstance(gameId: String) = withPlayers {
-        players.filter { (_, state) -> state.gameId == gameId }
+        players.filter { [_, state] -> state.gameId == gameId }
             .map { it.key }
     }
 
     override fun getPlayersOnProxy(podName: String) = withPlayers {
-        players.filter { (_, state) -> state.proxyPodName == podName }
+        players.filter { [_, state] -> state.proxyPodName == podName }
             .map { it.key }
     }
 
     override fun getPlayersInGameServer(serverName: String) = withPlayers {
-        players.filter { (_, state) -> state.gameServerName == serverName }
+        players.filter { [_, state] -> state.gameServerName == serverName }
             .map { it.key }
     }
 
@@ -174,7 +174,7 @@ class PlayerTracker @Inject constructor(
             withPlayers { players.size }
         } else {
             // Count the amount of players in any of the given instances
-            withPlayers { players.entries.count { (_, state) -> state.gameId != null && instanceIds.contains(state.gameId) } }
+            withPlayers { players.entries.count { [_, state] -> state.gameId != null && instanceIds.contains(state.gameId) } }
         }
     }
 
@@ -184,12 +184,12 @@ class PlayerTracker @Inject constructor(
      */
     override suspend fun cleanup(serverNames: Set<String>, gameIds: Set<String>) {
         withPlayers {
-            players.entries.removeIf { (_, player) ->
+            players.entries.removeIf { [_, player] ->
                 player.gameId == null && player.gameServerName == null && player.proxyPodName == null
             }
         }
         val proxies = k8sServiceDiscovery.getAllProxies()
-        for ((player, state) in getPlayers()) {
+        for ([player, state] in getPlayers()) {
             if (state.gameServerName !in serverNames) {
                 setServer(player, null)
             }
